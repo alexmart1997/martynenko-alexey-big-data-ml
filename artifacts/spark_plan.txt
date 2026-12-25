@@ -1,0 +1,24 @@
+AdaptiveSparkPlan isFinalPlan=true
++- == Final Plan ==
+   *(2) HashAggregate(keys=[_groupingexpression#596], functions=[count(1)], output=[timestamp#563, actual#560L])
+   +- AQEShuffleRead coalesced
+      +- ShuffleQueryStage 1
+         +- Exchange hashpartitioning(_groupingexpression#596, 48), ENSURE_REQUIREMENTS, [plan_id=468]
+            +- *(1) HashAggregate(keys=[_groupingexpression#596], functions=[partial_count(1)], output=[_groupingexpression#596, count#613L])
+               +- *(1) Project [date_trunc(hour, started_at#431, Some(UTC)) AS _groupingexpression#596]
+                  +- TableCacheQueryStage 0
+                     +- InMemoryTableScan [started_at#431]
+                           +- InMemoryRelation [month#435, started_at#431, start_station_id#433], StorageLevel(disk, memory, 1 replicas)
+                                 +- *(1) Project [month#435, started_at#431, start_station_id#433]
+                                    +- *(1) ColumnarToRow
+                                       +- FileScan parquet [started_at#431,start_station_id#433,month#435] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:./data/silver], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<started_at:timestamp,start_station_id:string>
++- == Initial Plan ==
+   HashAggregate(keys=[_groupingexpression#596], functions=[count(1)], output=[timestamp#563, actual#560L])
+   +- Exchange hashpartitioning(_groupingexpression#596, 48), ENSURE_REQUIREMENTS, [plan_id=436]
+      +- HashAggregate(keys=[_groupingexpression#596], functions=[partial_count(1)], output=[_groupingexpression#596, count#613L])
+         +- Project [date_trunc(hour, started_at#431, Some(UTC)) AS _groupingexpression#596]
+            +- InMemoryTableScan [started_at#431]
+                  +- InMemoryRelation [month#435, started_at#431, start_station_id#433], StorageLevel(disk, memory, 1 replicas)
+                        +- *(1) Project [month#435, started_at#431, start_station_id#433]
+                           +- *(1) ColumnarToRow
+                              +- FileScan parquet [started_at#431,start_station_id#433,month#435] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:./data/silver], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<started_at:timestamp,start_station_id:string>

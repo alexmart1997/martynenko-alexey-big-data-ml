@@ -1,0 +1,100 @@
+[
+  {
+    "stage": 0,
+    "parents": [],
+    "tasks": 51,
+    "ms": 7094
+  },
+  {
+    "stage": 1,
+    "parents": [],
+    "tasks": 51,
+    "ms": 420
+  },
+  {
+    "stage": 3,
+    "parents": [
+      2
+    ],
+    "tasks": 1,
+    "ms": 31
+  },
+  {
+    "stage": 4,
+    "parents": [],
+    "tasks": 51,
+    "ms": 2292
+  },
+  {
+    "stage": 6,
+    "parents": [
+      5
+    ],
+    "tasks": 8,
+    "ms": 2229
+  },
+  {
+    "stage": 9,
+    "parents": [
+      8
+    ],
+    "tasks": 48,
+    "ms": 3156
+  },
+  {
+    "stage": 10,
+    "parents": [],
+    "tasks": 1,
+    "ms": 15
+  },
+  {
+    "stage": 11,
+    "parents": [],
+    "tasks": 6,
+    "ms": 1269
+  },
+  {
+    "stage": 12,
+    "parents": [],
+    "tasks": 6,
+    "ms": 188
+  },
+  {
+    "stage": 14,
+    "parents": [
+      13
+    ],
+    "tasks": 1,
+    "ms": 9
+  },
+  {
+    "stage": 16,
+    "parents": [
+      15
+    ],
+    "tasks": 1,
+    "ms": 10
+  },
+  {
+    "stage": 19,
+    "parents": [
+      18
+    ],
+    "tasks": 1,
+    "ms": 10
+  },
+  {
+    "stage": 20,
+    "parents": [],
+    "tasks": 6,
+    "ms": 362
+  },
+  {
+    "stage": 22,
+    "parents": [
+      21
+    ],
+    "tasks": 1,
+    "ms": 25
+  }
+]

@@ -1,0 +1,43 @@
+{
+  "zip_bytes": 437921082,
+  "csv_bytes": 2339553756,
+  "spark": "3.5.8",
+  "master": "local[6]",
+  "types": [
+    {
+      "reason": "bike",
+      "rideable_type": "classic_bike",
+      "count": 5431647
+    },
+    {
+      "reason": "bike",
+      "rideable_type": "docked_bike",
+      "count": 78287
+    },
+    {
+      "reason": "bike",
+      "rideable_type": "electric_bike",
+      "count": 5926174
+    },
+    {
+      "reason": "other",
+      "rideable_type": "electric_scooter",
+      "count": 144337
+    }
+  ],
+  "raw_rows": 11580445,
+  "invalid": 0,
+  "bike": 11436108,
+  "other": 144337,
+  "parquet_bytes": 196176469,
+  "parquet_files": 24,
+  "bike_rows": 11435897,
+  "duplicates": 211,
+  "no_station_id": 1882127,
+  "hours": 17544,
+  "zero_hours": 3,
+  "spark_seconds": 20.084,
+  "stages": 14,
+  "tasks": 233,
+  "spark_stopped": true
+}

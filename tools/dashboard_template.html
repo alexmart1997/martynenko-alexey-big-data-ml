@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Divvy · Прогноз спроса на велосипеды в Чикаго</title>
+<style>
+:root {
+  --ink:#153149; --muted:#52697A; --teal:#007C78; --orange:#D15C2E;
+  --pale:#edf3f5; --stroke:#dce6ea; --paper:#fff;
+}
+* { box-sizing:border-box }
+body { margin:0; background:#f2f6f7; color:var(--ink); font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; font-variant-numeric:tabular-nums }
+main { width:min(1224px,94%); margin:28px auto }
+header { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:22px }
+h1,h2,p,dl,dd { margin:0 }
+h1 { font-weight:730; font-size:clamp(25px,3.1vw,36px); line-height:1.2; letter-spacing:-.035em }
+h2 { font-size:20px; line-height:1.3; letter-spacing:-.025em }
+p,.hint { color:var(--muted); font-size:14px }
+header p { margin-top:6px }
+.brand { display:flex; align-items:center; gap:10px; font-weight:750; font-size:21px; line-height:1.1; letter-spacing:.04em }
+.brand small { display:block; margin-top:4px; font-size:11px; letter-spacing:.12em; color:var(--teal) }
+.controls,.period,.switch,.nav,.reference { display:flex; align-items:center }
+.controls { gap:14px; flex-wrap:wrap; justify-content:space-between; margin:0 0 16px }
+.period { gap:14px; flex-wrap:wrap }
+.switch,.nav { padding:3px; border:1px solid var(--stroke); border-radius:9px; background:var(--paper); gap:3px }
+button,input,select { font:inherit; font-size:14px; font-weight:550; color:var(--ink); background:var(--paper); cursor:pointer; border-radius:6px; border:0; height:34px }
+button { padding:0 14px }
+button:disabled { opacity:.32; cursor:default }
+button:not(:disabled):hover { background:var(--pale) }
+.switch [aria-pressed=true], .switch [aria-pressed=true]:hover { background:var(--teal); color:white }
+:focus-visible { outline:3px solid #1897e0; outline-offset:2px }
+.nav button { width:34px; display:grid; place-items:center; padding:0 }
+[hidden] { display:none!important }
+#range { font-size:14px; color:var(--muted); font-weight:550 }
+.reference { font-size:14px; gap:8px }
+select { height:42px; padding:0 10px; border:1px solid var(--stroke); border-radius:9px }
+.metrics { display:grid; grid-template-columns:repeat(4,1fr); padding:21px 0; background:var(--ink); color:white; border-radius:13px }
+.metrics div { padding:0 clamp(12px,2vw,28px) }
+.metrics div+div { border-left:1px solid #385368 }
+dt { font-weight:550; font-size:14px; line-height:1.2; color:#d5e5eb }
+dd { font-size:clamp(24px,2.7vw,34px); font-weight:670; line-height:1.35; letter-spacing:-.025em; margin:2px 0 }
+.metrics small { display:block; color:#c0d5e0; font-size:13px; line-height:1.25 }
+.better { color:#88EBD6 }
+.worse { color:#FFBE9E }
+section { background:var(--paper); border:1px solid var(--stroke); border-radius:13px; margin-top:15px; padding:22px 24px 16px }
+.title { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:8px }
+.title p { margin-top:3px }
+.legend,.legend span { display:flex; align-items:center }
+.legend { flex-wrap:wrap; gap:8px 20px; font-size:14px }
+.legend span { gap:7px }
+.key::before { content:""; width:23px; border-top:3px solid var(--ink) }
+.forecast::before { border-color:var(--teal) }
+.compare::before { border-color:var(--orange); border-top-style:dashed }
+.bars .key::before { width:10px; border-top-width:12px; border-top-style:solid; border-radius:2px }
+.plot { position:relative; touch-action:pan-y; cursor:crosshair; border-radius:6px }
+#trips { height:268px }
+#profile { height:190px }
+.plot svg { display:block; font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; overflow:visible; color:var(--muted) }
+.tip { position:absolute; background:#fff; border:1px solid #d7e2e7; box-shadow:0 6px 20px #15314920; padding:12px 14px; border-radius:9px; font-size:13px; pointer-events:none; z-index:2; min-width:188px; max-width:100%; top:8px }
+.tip b { display:block; margin-bottom:5px }
+.tip div { display:flex; justify-content:space-between; gap:14px }
+.tip strong { font-weight:600 }
+.tip .delta { margin-top:6px; padding-top:6px; border-top:1px solid var(--stroke) }
+.note { display:flex; align-items:baseline; justify-content:space-between; gap:10px 30px; flex-wrap:wrap; margin-top:8px; color:var(--muted); font-size:13px }
+.note b { color:var(--ink); font-weight:600 }
+details { color:var(--muted); font-size:14px; margin:18px 4px 0 }
+details p { margin:6px 0; max-width:950px }
+summary { cursor:pointer; color:var(--ink); font-weight:600 }
+footer { margin:18px 4px; padding-top:14px; border-top:1px solid var(--stroke); display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; color:var(--muted); font-size:13px }
+a { color:var(--teal); text-underline-offset:3px }
+@media (max-width:950px) {
+  .metrics { grid-template-columns:1fr 1fr; row-gap:16px; padding:16px 0 }
+  .metrics div:nth-child(3) { border:0 }
+  .brand { font-size:18px }
+  .brand svg { width:45px }
+}
+@media (max-width:640px) {
+  main { margin:16px auto; width:94% }
+  header { flex-direction:column-reverse; align-items:flex-start; gap:8px; margin-bottom:14px }
+  header p { font-size:13px }
+  .brand { font-size:14px; gap:5px }
+  .brand svg { width:32px; height:23px }
+  .brand small { display:inline; margin:0 0 0 6px }
+  .controls,.period { gap:8px }
+  .switch,.reference,.period { width:100% }
+  .switch button { flex:1; padding:0 4px; white-space:nowrap }
+  .reference { justify-content:space-between; flex-wrap:wrap }
+  .reference select { flex:1; min-width:0 }
+  #range { width:100% }
+  .metrics div { padding:0 10px }
+  dt,.metrics small { font-size:12px }
+  dt { min-height:29px }
+  dd { font-size:23px }
+  section { padding:15px 12px }
+  h2 { font-size:18px }
+  .legend { font-size:12px; gap:6px 12px }
+  .key::before { width:14px }
+  .title p { font-size:13px }
+  #trips { height:228px }
+  .note { font-size:12px }
+  input,select { font-size:16px }
+}
+@media print {
+  @page { margin:10mm; size:A4 portrait }
+  body { background:white; print-color-adjust:exact; -webkit-print-color-adjust:exact }
+  main { width:100%; margin:0 }
+  .controls .switch,.controls .nav,.controls .reference,.tip,.hint,details,footer a:last-child { display:none!important }
+  .metrics { grid-template-columns:repeat(4,1fr) }
+  .metrics dd { font-size:24px }
+  .metrics small { font-size:11px }
+  section { break-inside:avoid; padding:14px }
+  #trips { height:215px }
+  #profile { height:160px }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1>Спрос на велосипеды в Чикаго</h1>
+    <p>В полночь CatBoost прогнозирует число стартов по городу на каждый из 24 часов наступивших суток.</p>
+  </div>
+  <div class="brand">
+    <svg width="58" height="43" viewBox="0 0 60 44" fill="none" stroke="var(--teal)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="30" r="10"/><circle cx="48" cy="30" r="10"/>
+      <path d="M12 30L22 14H42L29 30H12ZM29 30L20 9M15 9H24M48 30L39 4H47"/>
+    </svg>
+    <span>DIVVY<small>ЧИКАГО</small></span>
+  </div>
+</header>
+<noscript>Для отображения графиков откройте файл в браузере с включённым JavaScript.</noscript>
+<div class="controls">
+  <div class="period">
+    <div class="switch" role="group" aria-label="Длительность периода">
+      <button type="button" data-days="1" aria-pressed="false">Сутки</button>
+      <button type="button" data-days="7" aria-pressed="false">7 дней</button>
+      <button type="button" data-days="61" aria-pressed="true">Весь тест</button>
+    </div>
+    <div class="nav" hidden>
+      <button type="button" id="prev" aria-label="Предыдущий период"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M12 3L6 9L12 15" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      <input type="date" min="2024-11-01" max="2024-12-31" value="2024-11-01" id="start" aria-label="Начало периода">
+      <button type="button" id="next" aria-label="Следующий период"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M6 3L12 9L6 15" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    </div>
+    <span id="range" aria-live="polite"></span>
+  </div>
+  <label class="reference" for="baseline">Сравнить с
+    <select id="baseline">
+      <option value="2">тем же часом неделю назад</option>
+      <option value="3">средним за 4 недели</option>
+    </select>
+  </label>
+</div>
+<dl class="metrics" aria-label="Результаты за выбранный период">
+  <div><dt>Всего поездок</dt><dd id="total"></dd><small id="count"></small></div>
+  <div><dt>Ошибка модели, MAE</dt><dd id="mae"></dd><small>стартов в час</small></div>
+  <div><dt>Ошибка модели, WAPE</dt><dd id="wape"></dd><small>от числа поездок</small></div>
+  <div><dt id="gainLabel">Снижение MAE</dt><dd id="gain"></dd><small id="baseMae"></small></div>
+</dl>
+<section aria-labelledby="tripTitle">
+  <div class="title">
+    <div><h2 id="tripTitle">Число стартов</h2><p id="unit"></p></div>
+    <div class="legend">
+      <span class="key">Факт</span><span class="key forecast">CatBoost</span><span class="key compare baselineName"></span>
+    </div>
+  </div>
+  <div class="plot" tabindex="0" id="trips" role="group" aria-label="График спроса. Стрелки влево и вправо для просмотра значений."></div>
+  <div class="note"><b id="peak"></b><span id="hint"></span></div>
+</section>
+<section aria-labelledby="errorTitle">
+  <div class="title">
+    <div><h2 id="errorTitle">В какие часы прогноз менее точен?</h2><p>Средняя абсолютная ошибка по часам суток, в стартах</p></div>
+    <div class="legend bars"><span class="key forecast">CatBoost</span><span class="key compare baselineName"></span></div>
+  </div>
+  <div class="plot" tabindex="0" id="profile" role="group" aria-label="Абсолютная ошибка по часам. Стрелки влево и вправо для просмотра значений."></div>
+  <div class="note"><b id="worst"></b><span id="won"></span></div>
+</section>
+<details>
+  <summary>Как рассчитаны прогнозы и метрики</summary>
+  <p>В тесте 61 день с 1 ноября по 31 декабря 2024 года. В каждом дне 24 местных часовых слота Чикаго. При переводе часов 3 ноября обе части повторившегося часа с 01:00 до 02:00 объединены. Модель оценивает зарегистрированные поездки по всему городу. Спрос без доступных велосипедов в данных не виден.</p>
+  <p>Первый ориентир повторяет число стартов в тот же час неделю назад. Второй берёт среднее за тот же час и день недели четырёх предыдущих недель. Оба правила используют только известные к моменту прогноза значения.</p>
+  <p>MAE — среднее абсолютное отклонение почасового прогноза от факта. WAPE — сумма абсолютных отклонений, делённая на общее число стартов. Снижение MAE — разность ошибок ориентира и CatBoost, делённая на ошибку ориентира. При нулевом знаменателе показано тире. Все показатели рассчитаны до округления, отдельно для выбранного периода.</p>
+</details>
+<footer>
+  <span>Источник данных · <a href="https://divvybikes.com/system-data" target="_blank" rel="noopener noreferrer">Divvy System Data</a> · Чикаго, 2023–2024</span>
+  <a id="export" download>Скачать выбранные часы в CSV</a>
+</footer>
+</main>
+<script>
+"use strict";
+const rows = __PREDICTIONS__;
+const get = id => document.getElementById(id);
+const days = rows.length / 24;
+const date0 = Date.UTC(2024, 10, 1);
+const dayMS = 86400000;
+// Метки соответствуют местным слотам. UTC используется только для календарной арифметики.
+const dateAt = index => new Date(date0 + dayMS*index);
+const iso = index => dateAt(index).toISOString().slice(0, 10);
+const dateFormat = new Intl.DateTimeFormat("ru-RU", {day:"numeric", month:"short", timeZone:"UTC"});
+const label = index => dateFormat.format(dateAt(index));
+const plural = new Intl.PluralRules("ru-RU");
+const starts = n => fmt(n)+" "+({one:"старт",few:"старта",many:"стартов"})[plural.select(n)];
+const hour = n => String(n).padStart(2, "0");
+const timestamp = slot => label(Math.floor(slot/24)) + ", " + hour(slot%24) + ":00";
+const format = [0,1,2].map(n => new Intl.NumberFormat("ru-RU", {maximumFractionDigits:n, minimumFractionDigits:n}));
+const fmt = (x, digits=0) => format[digits].format(x);
+const percent = (x, denominator) => denominator ? fmt(100*x/denominator, 2) + " %" : "—";
+const sum = (data, fn) => data.reduce((acc,row) => acc + fn(row), 0);
+const argMax = (arr,col) => arr.reduce((best,r,i) => r[col] > arr[best][col] ? i : best, 0);
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi));
+let offset = 0, span = days;
+let baseline = Number(get("baseline").value);
+let tripData, errorData;
+let csvLink;
+const baseName = () => baseline === 2 ? "Неделю назад" : "Среднее за 4 недели";
+function update(d = offset, n = span) {
+  span = n;
+  offset = clamp(d, 0, days-span);
+  const full = span === days;
+  const start = offset*24, end = (offset+span)*24;
+  const data = rows.slice(start,end);
+  document.querySelectorAll("[data-days]").forEach(el => el.setAttribute("aria-pressed",String(+el.dataset.days === span)));
+  document.querySelector(".nav").hidden = full;
+  get("prev").disabled = offset === 0;
+  get("next").disabled = offset + span === days;
+  get("start").max = iso(days-span);
+  get("start").value = iso(offset);
+  get("range").textContent = label(offset) + (span > 1 ? " — "+label(offset+span-1) : "") + " 2024";
+  document.querySelectorAll(".baselineName").forEach(el => el.textContent = baseName());
+
+  const total = sum(data, r => r[0]);
+  const absolute = col => sum(data,r => Math.abs(r[col]-r[0]));
+  const model = absolute(1), naive = absolute(baseline), gain = naive-model;
+  get("total").textContent = fmt(total);
+  get("count").textContent = fmt(data.length) + (plural.select(data.length)==="few" ? " часовых слота" : " часовых слотов");
+  get("mae").textContent = fmt(model/data.length,2);
+  get("wape").textContent = percent(model,total);
+  get("gainLabel").textContent = gain < 0 ? "Рост MAE" : "Снижение MAE";
+  get("gain").textContent = percent(Math.abs(gain),naive);
+  get("gain").className = gain < 0 ? "worse" : "better";
+  get("baseMae").textContent = "MAE ориентира "+fmt(naive/data.length,2);
+  const peak = argMax(data,0);
+  get("peak").textContent = "Пик спроса · "+timestamp(start+peak)+" · "+starts(data[peak][0]);
+  get("unit").textContent = full ? "На графике показаны суммы за сутки. Метрики рассчитаны по часам." : "Почасовые значения по местному времени Чикаго";
+  get("hint").textContent = full ? "Выберите день на графике, чтобы посмотреть часы." : "Для просмотра значений используйте курсор или клавиши ← и →.";
+  if (full) {
+    tripData = Array.from({length:days},(_,d) => {
+      const day = data.slice(d*24,d*24+24);
+      return [0,1,baseline].map(c => sum(day,r => r[c]));
+    });
+  } else {
+    tripData = data.map(r => [r[0],r[1],r[baseline]]);
+  }
+  errorData = Array.from({length:24},(_,h) => [1,baseline].map(c => {
+    let err = 0;
+    for (let i=h; i<data.length; i+=24) err += Math.abs(data[i][c]-data[i][0]);
+    return err/span;
+  }));
+  const worst = argMax(errorData,0);
+  get("worst").textContent = "Максимум MAE у модели · "+hour(worst)+":00 · "+fmt(errorData[worst][0],2);
+  get("won").textContent = "CatBoost точнее ориентира в "+errorData.filter(r=>r[0]<r[1]).length+" из 24 часов суток.";
+  prepareCsv(data,start);
+  draw();
+}
+function prepareCsv(data,start) {
+  const header = "timestamp,actual,prediction,lag_168,mean_4w";
+  const lines = data.map((r,i) => iso(Math.floor((start+i)/24)) + " " + hour(i%24) + ":00:00," + r.join(","));
+  if (csvLink) URL.revokeObjectURL(csvLink);
+  csvLink = URL.createObjectURL(new Blob([[header,...lines].join("\r\n")+"\r\n"], {type:"text/csv;charset=utf-8"}));
+  get("export").href = csvLink;
+  get("export").download = "divvy_"+iso(offset)+"_"+iso(offset+span-1)+".csv";
+}
+// Масштаб с равномерными делениями вида 1, 2, 2.5, 5 × 10^k.
+function scale(max, ticks) {
+  const target = Math.max(1,max)/ticks;
+  const unit = Math.pow(10,Math.floor(Math.log10(target)));
+  const step = [1,2,2.5,5,10].find(v => v*unit >= target)*unit;
+  return {step, top:Math.max(1,Math.ceil(max/step))*step};
+}
+function svgNode(parent,name,attrs,text) {
+  const shape = document.createElementNS("http://www.w3.org/2000/svg",name);
+  for (const [key,value] of Object.entries(attrs)) shape.setAttribute(key,value);
+  if (text !== undefined) shape.textContent=text;
+  parent.appendChild(shape);
+  return shape;
+}
+function drawChart(container, data, bars) {
+  const W = container.clientWidth, H = container.clientHeight;
+  if (!W || !H) return;
+  container.replaceChildren();
+  const N = data.length;
+  const full = span===days, drill = !bars && full;
+  const palette = bars ? ["var(--teal)","var(--orange)"] : ["var(--ink)","var(--teal)","var(--orange)"];
+  const left = full && !bars ? 51 : 40, right = bars ? 12 : 25, top = 14, bottom = H-30;
+  const width = W-left-right;
+  const {step,top:max} = scale(Math.max(...data.flat()),bars ? 4 : 5);
+  const dx = width/(bars ? N : N-1);
+  const x = i => left + (bars ? i+.5 : i)*dx;
+  const y = value => bottom-(bottom-top)*value/max;
+  const svg = svgNode(container,"svg",{width:W,height:H,"aria-hidden":"true"});
+  for (let t=0;t<=max+step/2;t+=step) {
+    svgNode(svg,"line",{x1:left,x2:W-right,y1:y(t),y2:y(t),stroke:t ? "#e5ecef" : "#bacbd2"});
+    svgNode(svg,"text",{x:left-9,y:y(t)+4,"text-anchor":"end",fill:"currentColor"},fmt(t,step%1 === 0 ? 0 : 1));
+  }
+  const axis = (i,text) => svgNode(svg,"text",{x:x(i),y:H-8,"text-anchor":"middle",fill:"currentColor"},text);
+  if (bars || span===1) {
+    const stride = dx>=34 ? 1 : dx>=17 ? 2 : dx>=10 ? 3 : 4;
+    for (let i=0;i<N;i+=stride) axis(i,hour(i));
+  } else if (full) {
+    const labels = Math.max(2,Math.floor(width/76)+1);
+    for (let i=0;i<labels;i++) {
+      const d=Math.round(i*(N-1)/(labels-1));
+      axis(d,label(d));
+    }
+  } else {
+    const stride = width>=455 ? 1 : 2;
+    for (let d=0;d<span;d+=stride) axis(d*24+11.5,label(offset+d));
+    for (let d=1;d<span;d++) {
+      const a=x(d*24-.5);
+      svgNode(svg,"line",{x1:a,x2:a,y1:top,y2:bottom,stroke:"#ccd7dc","stroke-dasharray":"3 4"});
+    }
+  }
+  if (bars) {
+    const barW = Math.min(dx*.34,17), gap = dx<16 ? .5 : 1;
+    data.forEach((r,i) => r.forEach((value,c) => {
+      svgNode(svg,"rect",{x:x(i)+(c ? gap : -barW-gap),y:y(value),width:barW,height:Math.max(0,bottom-y(value)),rx:Math.min(barW/4,2),fill:palette[c]});
+    }));
+  } else {
+    for (const c of [2,0,1]) {
+      svgNode(svg,"polyline",{
+        points:data.map((r,i) => x(i).toFixed(2)+","+y(r[c]).toFixed(2)).join(" "),
+        fill:"none",stroke:palette[c],"stroke-width":c===2 ? 1.8 : W<600 ? 1.9 : 2.5,
+        "stroke-linejoin":"round","stroke-linecap":"round","stroke-dasharray":c===2 ? "5 5" : "none"
+      });
+    }
+  }
+  const marker = svgNode(svg,"g",{visibility:"hidden"});
+  svgNode(marker,"line",{x1:0,x2:0,y1:top,y2:bottom,stroke:"#92a7b2","stroke-dasharray":"3 3"});
+  const dots = bars ? [] : palette.map(fill => svgNode(marker,"circle",{r:4.5,fill,stroke:"#fff","stroke-width":1.8}));
+  const tip = document.createElement("div");
+  tip.className = "tip";
+  tip.setAttribute("role","status");
+  tip.hidden=true;
+  container.appendChild(tip);
+  let selected=0;
+  function show(i) {
+    selected = clamp(i,0,N-1);
+    const row = data[selected], pos = x(selected);
+    marker.setAttribute("transform","translate("+pos+",0)");
+    marker.setAttribute("visibility","visible");
+    dots.forEach((dot,c)=>dot.setAttribute("cy",y(row[c])));
+    const heading = bars ? "MAE · " + hour(selected) + ":00" : full ? label(selected) : timestamp(offset*24+selected);
+    const names = bars ? ["CatBoost",baseName()] : ["Факт","CatBoost",baseName()];
+    const values = names.map((name,c) => "<div><span>"+name+"</span><strong>"+fmt(row[c],bars ? 2 : c ? 1 : 0)+"</strong></div>");
+    if (!bars) {
+      const delta = row[1]-row[0];
+      values.push('<div class="delta"><span>Прогноз − факт</span><strong>'+(delta>0 ? "+" : "")+fmt(delta,1)+"</strong></div>");
+    }
+    tip.innerHTML = "<b>"+heading+"</b>"+values.join("");
+    tip.hidden=false;
+    const w=tip.offsetWidth;
+    tip.style.left=clamp(pos+w+16>W ? pos-w-12 : pos+12,0,W-w)+"px";
+  }
+  function hide() {
+    tip.hidden=true;
+    marker.setAttribute("visibility","hidden");
+  }
+  const point = e => Math.round((e.clientX-container.getBoundingClientRect().left-left)/dx-(bars ? .5 : 0));
+  container.style.cursor=drill ? "pointer" : "crosshair";
+  container.onpointermove = e=>show(point(e));
+  container.onpointerleave = hide;
+  container.onblur = hide;
+  container.onclick = e=>{
+    if (drill) {
+      update(clamp(point(e),0,N-1),1);
+    } else show(point(e));
+  };
+  container.onkeydown=e=>{
+    if (e.key==="Escape") hide();
+    if (e.key==="ArrowLeft" || e.key==="ArrowRight") {
+      e.preventDefault();
+      show(tip.hidden ? 0 : selected+(e.key==="ArrowRight" ? 1 : -1));
+    }
+    if (e.key==="Enter" && drill) {
+      e.preventDefault();
+      update(selected,1);
+    }
+  };
+}
+function draw() {
+  drawChart(get("trips"),tripData,false);
+  drawChart(get("profile"),errorData,true);
+}
+document.querySelectorAll("[data-days]").forEach(el => {
+  el.onclick=()=>update(offset,+el.dataset.days);
+});
+get("prev").onclick=()=>update(offset-span);
+get("next").onclick=()=>update(offset+span);
+get("baseline").onchange=e=>{ baseline=+e.target.value; update(); };
+get("start").onchange=e=>{
+  const ms=e.target.valueAsNumber;
+  update(Number.isFinite(ms) ? Math.round((ms-date0)/dayMS) : offset);
+};
+window.addEventListener("resize",draw);
+window.addEventListener("beforeprint",draw);
+window.addEventListener("afterprint",draw);
+update();
+</script>
+</body>
+</html>
