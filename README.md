@@ -6,7 +6,7 @@
 
 **Средняя абсолютная ошибка снизилась на 38,54%** относительно правила «как неделю назад». Модель обучена на реальных поездках Divvy. Весь расчёт выполнен локально на одном узле.
 
-[Отчёт PDF](deliverables/Report.pdf) · [Отчёт Word](deliverables/Report.docx) · [Презентация](deliverables/Divvy.pptx) · [Скачать автономный дашборд](https://github.com/alexmart1997/martynenko-alexey-big-data-ml/raw/refs/heads/main/deliverables/dashboard.html) · [Краткий разбор для защиты](docs/defense.md)
+[Отчёт PDF](deliverables/Report.pdf) · [Отчёт Word](deliverables/Report.docx) · [Презентация PowerPoint](deliverables/Divvy.pptx) · [Слайды PDF](deliverables/Slides.pdf) · [Выполненный Jupyter Notebook](Divvy.ipynb) · [Скачать автономный дашборд](https://github.com/alexmart1997/martynenko-alexey-big-data-ml/raw/refs/heads/main/deliverables/dashboard.html) · [Краткий разбор для защиты](docs/defense.md)
 
 ![Ежедневный спрос и прогнозы двух методов](docs/demand.png)
 
@@ -35,6 +35,8 @@ MAE показывает средний модуль ошибки в старт�
 ## Быстрая проверка без загрузки архивов
 
 Можно сразу открыть скачанный файл [dashboard.html](deliverables/dashboard.html) в браузере. Он работает без сервера и доступа в интернет. Нажмите на точку графика, чтобы перейти к часам выбранного дня. Сравните два простых правила, выберите сутки или неделю и выгрузите нужный период в CSV.
+
+В [Divvy.ipynb](Divvy.ipynb) сохранены результаты выполнения ячеек. Для просмотра достаточно открыть его на GitHub. Чтобы заново выполнить ячейки, выберите в Jupyter окружение проекта с установленным пакетом ipykernel.
 
 Для проверки кода нужен Python 3.12. Команды ниже предназначены для macOS или Linux и запускаются в терминале.
 
