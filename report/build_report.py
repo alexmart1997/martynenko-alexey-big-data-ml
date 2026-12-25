@@ -48,6 +48,21 @@ def n(value, precision=0):
     return f"{value:,.{precision}f}".replace(",", "\u00a0").replace(".", ",")
 
 
+def count(value, one, few, many):
+    """Согласовать существительное с округлённым целым в именительном падеже."""
+    value = round(value)
+    units = abs(value) % 10
+    if 11 <= abs(value) % 100 <= 14:
+        word = many
+    elif units == 1:
+        word = one
+    elif units in {2, 3, 4}:
+        word = few
+    else:
+        word = many
+    return f"{n(value)} {word}"
+
+
 def mb(stats, key):
     return n(stats[key + "_bytes"] / 1_000_000, 1) + " МБ"
 
@@ -95,7 +110,7 @@ def introduction(doc, scores, pred):
         rows, [1.95, 0.84, 0.84, 0.93, 0.74, 1.05], numeric=(1, 2, 3, 4, 5), emph=(3,)
     )
     doc.p(
-        f"Оценка охватывает {n(len(pred))} часов. MAE и RMSE измерены в стартах за час. "
+        f"Оценка охватывает {count(len(pred), 'час', 'часа', 'часов')}. MAE и RMSE измерены в стартах за час. "
         "Часы пик заданы с понедельника по пятницу с 07:00 до 09:59 и с 16:00 до 18:59.",
         size=10.5,
         color="394A5E",
@@ -180,7 +195,7 @@ def describe(doc, s, months):
         return f"{MONTHS[int(row.month) % 100 - 1]} {int(row.month) // 100} года"
 
     doc.p(
-        f"Максимум за месяц ({date(high)}) составил {n(high.rides)} поездок, минимум ({date(low)}) — "
+        f"Максимум за месяц ({date(high)}) составил {count(high.rides, 'поездка', 'поездки', 'поездок')}, минимум ({date(low)}) — "
         f"{n(low.rides)}. Разница в {n(high.rides / low.rides, 1)} раза объясняет выбор годовых календарных признаков. "
         "Тест охватывает только два холодных месяца, поэтому летний спрос нужно проверять отдельно."
     )
@@ -238,7 +253,7 @@ def architecture(doc, s):
         "В ",
         ("Parquet", SPARK_DOCS + "sql-data-sources-parquet.html"),
         " сохранены ID поездки, время старта, тип транспорта, "
-        f"ID станции и тип клиента. {s['parquet_files']} файлов распределены по 24 разделам month=YYYYMM. Объём стал в "
+        f"ID станции и тип клиента. {count(s['parquet_files'], 'файл', 'файла', 'файлов')} распределены по 24 разделам month=YYYYMM. Объём стал в "
         f"{n(s['csv_bytes'] / s['parquet_bytes'], 1)} раза меньше исходного CSV благодаря сжатию, отбору строк и полей.",
         before=7,
     )
@@ -262,8 +277,8 @@ def training(doc, s, m):
     doc.section("Как устроен прогноз на сутки")
     doc.p(
         "Цель регрессии — число уникальных стартов за один час. Spark округляет время вниз до часа, "
-        "группирует поездки и считает записи. После этого pandas строит сетку из "
-        f"{n(s['hours'])} местных часовых интервалов. Сумма по ней совпала с числом поездок после очистки."
+        "группирует поездки и считает записи. Затем pandas строит сетку, которая охватывает "
+        f"{count(s['hours'], 'час', 'часа', 'часов')}. Сумма по ней совпала с числом поездок после очистки."
     )
     doc.p(
         f"Число пустых интервалов — {s['zero_hours']}. В них проставлены нули. Если в данных нет ни одной поездки за сутки, расчёт остановится. "
@@ -411,16 +426,18 @@ def reproduce(doc, s, m, screenshot):
         ref("artifacts/predictions.csv", "прогнозы"),
         ", ",
         ref("artifacts/metrics.json", "метрики"),
+        ", ",
+        ref("artifacts/stages.json", "стадии"),
         " и ",
-        ref("artifacts/stages.json", "стадии Spark"),
+        ref("docs/spark_dag.md", "графы заданий Spark"),
         ". Скачайте ",
-        ref("deliverables/dashboard.html", "дашборд"),
-        " и откройте его в браузере для интерактивного сравнения.",
+        ("дашборд", REPO + "/raw/refs/heads/main/deliverables/dashboard.html"),
+        " и откройте его в браузере.",
     )
     doc.heading("Время и завершение работы")
     doc.p(
         f"Сессия Spark заняла {n(s['spark_seconds'], 2)} с без загрузки и распаковки архивов. Выполнено "
-        f"{s['stages']} стадий и {s['tasks']} задачи. Подбор числа деревьев занял {n(m['selection_seconds'], 2)} с, "
+        f"{count(s['stages'], 'стадия', 'стадии', 'стадий')} и {count(s['tasks'], 'задача', 'задачи', 'задач')}. Подбор числа деревьев занял {n(m['selection_seconds'], 2)} с, "
         f"итоговое обучение — {n(m['fit_seconds'], 2)} с, расчёт всех тестовых прогнозов — {n(1000 * m['predict_seconds'], 2)} мс."
     )
     doc.p(
